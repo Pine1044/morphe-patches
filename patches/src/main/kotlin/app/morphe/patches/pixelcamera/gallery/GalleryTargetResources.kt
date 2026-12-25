@@ -14,10 +14,10 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 
 private const val androidNamespace = "http://schemas.android.com/apk/res/android"
-private const val toggleTitle = "pref_camera_replace_google_photos_with_immich_title"
-private const val toggleSummary = "pref_camera_replace_google_photos_with_immich_summary"
+private const val toggleTitle = "pref_camera_replace_google_photos_with_ente_photos_title"
+private const val toggleSummary = "pref_camera_replace_google_photos_with_ente_photos_summary"
 
-private fun Document.addImmichPreference(title: String, summary: String) {
+private fun Document.addEntePhotosPreference(title: String, summary: String) {
     val categories = getElementsByTagName("androidx.preference.PreferenceCategory")
     val general = (0 until categories.length).map { categories.item(it) as Element }
         .single { it.getAttribute("android:key") == "pref_category_general" }
@@ -31,12 +31,12 @@ private fun Document.addImmichPreference(title: String, summary: String) {
     general.appendChild(toggle)
 }
 
-private fun Document.addImmichQuery() {
+private fun Document.addEntePhotosQuery() {
     val queries = getElementsByTagName("queries").item(0)
         ?: createElement("queries").also { documentElement.appendChild(it) }
-    val immich = createElement("package")
-    immich.setAttributeNS(androidNamespace, "android:name", immichPackage)
-    queries.appendChild(immich)
+    val entePhotos = createElement("package")
+    entePhotos.setAttributeNS(androidNamespace, "android:name", entePhotosPackage)
+    queries.appendChild(entePhotos)
 }
 
 private fun editRawBinaryXml(file: File, edit: ResXmlDocument.() -> Unit) {
@@ -87,8 +87,8 @@ private fun ResourcePatchContext.decodeStockResources() {
 }
 
 val galleryTargetResources = rawResourcePatch(
-    name = "Replace Google Photos with Immich",
-    description = "Adds a setting to open the Pixel Camera thumbnail in Immich.",
+    name = "Replace Google Photos with Ente Photos",
+    description = "Adds a setting to open the Pixel Camera thumbnail in Ente Photos.",
     default = true
 ) {
     compatibleWith(
@@ -112,8 +112,8 @@ val galleryTargetResources = rawResourcePatch(
         ) {
             decodeStockResources()
             val translations = mapOf(
-                "values" to ("Replace Google Photos with Immich" to "Open the last photo in Immich from the camera thumbnail"),
-                "values-fr" to ("Remplacer Google Photos par Immich" to "Ouvrir la dernière photo dans Immich depuis la miniature")
+                "values" to ("Replace Google Photos with Ente Photos" to "Open the last photo in Ente Photos from the camera thumbnail"),
+                "values-fr" to ("Remplacer Google Photos par Ente Photos" to "Ouvrir la dernière photo dans Ente Photos depuis la miniature")
             )
             for ((locale, labels) in translations) {
                 document("res/$locale/strings.xml").use { doc ->
@@ -126,9 +126,9 @@ val galleryTargetResources = rawResourcePatch(
                 }
             }
             document("res/xml/camera_gm3_preferences.xml").use {
-                it.addImmichPreference("@string/$toggleTitle", "@string/$toggleSummary")
+                it.addEntePhotosPreference("@string/$toggleTitle", "@string/$toggleSummary")
             }
-            document("AndroidManifest.xml").use { it.addImmichQuery() }
+            document("AndroidManifest.xml").use { it.addEntePhotosQuery() }
             return@finalize
         }
         editRawBinaryXml(preferences) {
@@ -139,8 +139,8 @@ val galleryTargetResources = rawResourcePatch(
                 }
             val toggle = general.newElement("androidx.preference.SwitchPreferenceCompat")
             toggle.addAndroidString("key", replacePhotosKey, androidAttributeId("key"))
-            toggle.addAndroidString("title", "Replace Google Photos with Immich", androidAttributeId("title"))
-            toggle.addAndroidString("summary", "Open the last photo in Immich from the camera thumbnail", androidAttributeId("summary"))
+            toggle.addAndroidString("title", "Replace Google Photos with Ente Photos", androidAttributeId("title"))
+            toggle.addAndroidString("summary", "Open the last photo in Ente Photos from the camera thumbnail", androidAttributeId("summary"))
             toggle.addAndroidBoolean("defaultValue", false, androidAttributeId("defaultValue"))
             toggle.addAndroidInteger("order", Int.MAX_VALUE - 1, androidAttributeId("order"))
         }
@@ -149,7 +149,7 @@ val galleryTargetResources = rawResourcePatch(
             val queries = root.getElements("queries").asSequence().firstOrNull()
                 ?: root.newElement("queries")
             val packageNode = queries.newElement("package")
-            packageNode.addAndroidString("name", immichPackage, androidAttributeId("name"))
+            packageNode.addAndroidString("name", entePhotosPackage, androidAttributeId("name"))
         }
     }
 }

@@ -11,8 +11,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-internal const val replacePhotosKey = "pref_camera_replace_google_photos_with_immich"
-internal const val immichPackage = "app.alextran.immich"
+internal const val replacePhotosKey = "pref_camera_replace_google_photos_with_ente_photos"
+internal const val entePhotosPackage = "io.ente.photos.fdroid"
 
 private fun enabledAndUnlocked(fallback: String) = """
     invoke-static {v0}, Landroid/preference/PreferenceManager;->getDefaultSharedPreferences(Landroid/content/Context;)Landroid/content/SharedPreferences;
@@ -32,7 +32,7 @@ private fun enabledAndUnlocked(fallback: String) = """
     if-nez v1, :$fallback
 """.trimIndent()
 
-// Internal dependency of the user-selectable Immich patch.
+// Internal dependency of the user-selectable Ente Photos patch.
 internal val galleryTargetPatch = bytecodePatch {
     execute {
         val reviewParameters = listOf(
@@ -76,29 +76,29 @@ internal val galleryTargetPatch = bytecodePatch {
 
         // Reuse the resolved media URI and its read grant, while keeping secure review in Camera.
         val redirect = """
-            ${enabledAndUnlocked("immich_continue")}
-            if-eqz p1, :immich_continue
+            ${enabledAndUnlocked("ente_photos_continue")}
+            if-eqz p1, :ente_photos_continue
             const-string v1, "com.google.android.apps.photos.api.secure_mode"
             const/4 v2, 0x0
             invoke-virtual {p1, v1, v2}, Landroid/content/Intent;->getBooleanExtra(Ljava/lang/String;Z)Z
             move-result v1
-            if-nez v1, :immich_continue
+            if-nez v1, :ente_photos_continue
             invoke-virtual {p1}, Landroid/content/Intent;->getData()Landroid/net/Uri;
             move-result-object v1
-            if-eqz v1, :immich_continue
+            if-eqz v1, :ente_photos_continue
             new-instance v1, Landroid/content/Intent;
             invoke-direct {v1, p1}, Landroid/content/Intent;-><init>(Landroid/content/Intent;)V
             const-string v2, "android.intent.action.VIEW"
             invoke-virtual {v1, v2}, Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
             const/4 v2, 0x0
             invoke-virtual {v1, v2}, Landroid/content/Intent;->setComponent(Landroid/content/ComponentName;)Landroid/content/Intent;
-            const-string v2, "$immichPackage"
+            const-string v2, "$entePhotosPackage"
             invoke-virtual {v1, v2}, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
             invoke-virtual {v0}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
             move-result-object v2
             invoke-virtual {v1, v2}, Landroid/content/Intent;->resolveActivity(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
             move-result-object v2
-            if-eqz v2, :immich_continue
+            if-eqz v2, :ente_photos_continue
             invoke-virtual {v1, v2}, Landroid/content/Intent;->setComponent(Landroid/content/ComponentName;)Landroid/content/Intent;
             iget-object v2, p0, $activity
             invoke-virtual {v2, v1}, Landroid/app/Activity;->startActivity(Landroid/content/Intent;)V
@@ -111,7 +111,7 @@ internal val galleryTargetPatch = bytecodePatch {
             invoke-virtual {p2, v1}, Landroid/view/View;->setVisibility(I)V
             return v1
             move-exception v1
-            :immich_continue
+            :ente_photos_continue
             nop
         """.trimIndent().toInstructions(review)
         // False tells the caller that no Google Photos transition is pending.
@@ -137,7 +137,7 @@ internal val galleryTargetPatch = bytecodePatch {
         implementation.addCatch("Landroid/content/ActivityNotFoundException;", tryStart, tryEnd, handler)
         implementation.addCatch("Ljava/lang/SecurityException;", tryStart, tryEnd, handler)
 
-        // Skip the Photos installation checks when Immich can be launched.
+        // Skip the Photos installation checks when Ente Photos can be launched.
         val preflight = cameraReview.methods.single { method ->
             method.returnType == "V" && method.parameterTypes == listOf("Lj\$/util/Optional;") &&
                 method.implementation?.instructions?.any {
@@ -188,16 +188,16 @@ internal val galleryTargetPatch = bytecodePatch {
         }
         val bypass = """
             iget-object v0, p0, $context
-            ${enabledAndUnlocked("immich_check_photos")}
+            ${enabledAndUnlocked("ente_photos_check_photos")}
             invoke-virtual {v0}, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
             move-result-object v1
-            const-string v2, "$immichPackage"
+            const-string v2, "$entePhotosPackage"
             invoke-virtual {v1, v2}, Landroid/content/pm/PackageManager;->getLaunchIntentForPackage(Ljava/lang/String;)Landroid/content/Intent;
             move-result-object v1
             const/16 v4, $failureCallback
             ${cancellationCallback?.let { "const/16 v6, $it" }.orEmpty()}
             nop
-            :immich_check_photos
+            :ente_photos_check_photos
             nop
         """.trimIndent().toInstructions(preflight).toMutableList()
         bypass[bypass.lastIndex - 1] = BuilderInstruction21t(Opcode.IF_NEZ, 1, afterPhotosChecks)
