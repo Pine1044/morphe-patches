@@ -1,5 +1,7 @@
 # Pine1044 Patches
 
+> **Note:** This project is entirely vibe coded.
+
 [![Add to Morphe](https://img.shields.io/badge/Add%20to-Morphe%20Manager-4285f4?logo=android)](https://morphe.software/add-source?github=Pine1044/morphe-patches)
 
 Ente Photos fork of [Johnnyboy's Morphe Patches](https://github.com/0xJohnnyboy/morphe-patches). This source contains two independent patches:
